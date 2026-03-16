@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>傳統會計服務的痛點與典範轉移</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: { fontFamily: { sans: ['Inter','sans-serif'], serif: ['Merriweather','serif'] } } }
+}
+</script>
+<style>
+@keyframes fadeInUp { from{opacity:0;transform:translateY(15px)} to{opacity:1;transform:translateY(0)} }
+.animate-fade-in { animation: fadeInUp 0.5s ease-out forwards; }
+.perspective { perspective: 1000px; }
+.transform-style-3d { transform-style: preserve-3d; }
+.backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.rotate-y-180 { transform: rotateY(180deg); }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+.dark ::-webkit-scrollbar-thumb { background: #475569; }
+selection { background: #004030; color: white; }
+.dark selection { background: #D8C3A5; color: #004030; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// ===== Icons =====
+const IconBookOpen = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+const IconAlertTriangle = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+const IconCheckCircle = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+const IconGlobe = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+const IconChevronRight = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>;
+const IconChevronUp = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="18 15 12 9 6 15"/></svg>;
+const IconMenu = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>;
+const IconX = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const IconMoon = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>;
+const IconSun = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>;
+const IconPlay = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+const IconPause = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>;
+const IconSquare = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>;
+const IconArrowRight = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>;
+const IconActivity = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
+const IconCpu = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>;
+const IconTrendingUp = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>;
+const IconLayers = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>;
+const IconFlag = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>;
+const IconZap = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+const IconFlask = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9 3h6v7l5 8H4l5-8V3z"/><line x1="8" y1="3" x2="16" y2="3"/></svg>;
+const IconZapLab = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/><circle cx="18" cy="5" r="3"/></svg>;
+const IconArrowUp = ({size=24,className=""}) => <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>;
+
+// ===== Bilingual Dictionary =====
+const dict = {
+  zh: {
+    title: "傳統會計服務的痛點與典範轉移", subtitle: "AI 驅動的一人事務所革命",
+    nav_modules: "單元目錄", nav_prev: "上一單元", nav_next: "下一單元",
+    key_terms: "關鍵專有名詞", flip_prompt: "點擊翻轉", audio_read: "語音導覽",
+    quiz_title: "模組知識檢定 (隨機 4 題)",
+    submit: "提交答案", retry: "重新測驗",
+    score: "得分", correct: "正確", incorrect: "錯誤", explanation: "解析",
+    process_steps: "流程步驟",
+    course_intro: "課程簡介",
+    course_modules: "課程模組",
+
+    analytics_title: "學習歷程分析", analytics_desc: "追蹤您的學習進度與互動數據，匯出完整的學習歷程記錄。",
+    analytics_form_title: "學員基本資料",
+    analytics_group: "組別", analytics_dept: "系級",
+    analytics_dept_ph: "例：IBS3", analytics_id: "學號",
+    analytics_id_ph: "例：112212099", analytics_name: "姓名",
+    analytics_name_ph: "例：Jimmy Lo",
+    analytics_export_csv: "匯出 CSV 歷程記錄",
+    analytics_fill_required: "請填寫完整資訊以解鎖匯出",
+    group_options: ["G1","G2","G3","G4","G5","Others"],
+    analytics_total_time: "總學習時間", analytics_total_clicks: "總互動點擊",
+    analytics_overall_acc: "總體測驗答對率",
+    analytics_module: "模組", analytics_time: "停留時間",
+    analytics_clicks: "點擊次數", analytics_acc: "答對率",
+    analytics_correct_ans_total: "答對 / 已填答 / 總題數",
+    analytics_no_data: "尚未測驗", analytics_sec: "秒", analytics_times: "次",
+
+    m0_nav: "0. 課程總覽",
+    m0_title: "傳統會計服務的痛點與典範轉移",
+    m0_intro: "本課程探討傳統稅務與會計服務產業如何從勞力密集的「時間計價」模式，透過 AI 工具實現典範轉移，邁向「一人 AI 事務所」的極致效率模型。以日本執業稅務會計師畠山謙人的真實案例，拆解 Claude Cowork 全自動化工作流的四大階段。",
+    m0_why: "為什麼這門課程重要？",
+    m0_why_desc: "AI 正在重新定義專業服務業的商業模式。理解如何將低價值勞動自動化、高價值服務規模化，是每位財會專業人士必備的策略思維。這不只是技術升級，更是一場商業典範的革命。",
+    m0_modules: [
+      { num: "01", title: "產業現況與傳統瓶頸", desc: "剖析勞力密集型會計服務的兩大結構性問題" },
+      { num: "02", title: "一人 AI 事務所的誕生", desc: "畠山謙人如何以零員工服務 60 家顧問公司" },
+      { num: "03", title: "憑證匯集與智慧分錄", desc: "階段一至二：從非結構化資料到自動化帳務" },
+      { num: "04", title: "例外管理與商業洞察", desc: "階段三至四：品質防呆與高價值報表產出" },
+      { num: "05", title: "典範轉移的啟示", desc: "低價值自動化 × 高價值規模化的策略框架" }
+    ],
+    m0_stats: [
+      { val: "0人", label: "員工數" },
+      { val: "60家", label: "服務客戶數" },
+      { val: "4階段", label: "自動化流程" },
+      { val: "100%", label: "AI 驅動" }
+    ],
+    m0_start: "開始學習 →",
+
+    m1_nav: "1. 產業現況與傳統瓶頸",
+    m1_title: "產業現況與傳統瓶頸",
+    m1_p1: "在傳統的稅務與會計服務產業中，商業模式高度依賴「勞力密集」與「時間計價」。會計師與助理每個月必須耗費大量時間，手動處理客戶寄來的紙本憑證、PDF 發票與格式不一的銀行對帳單，進行繁瑣的資料登打（Key-in）與人工核對。",
+    m1_p2: "「傳統事務所若要增加客戶數（擴張營收），就必須等比例地增聘基層助理。這不僅導致管理成本直線上升，出錯的風險也會隨之增加，最終嚴重稀釋了企業的利潤率。」——這就是規模化的物理限制。",
+    m1_cards: [
+      { title: "低附加價值的勞動", desc: "手動處理紙本憑證、PDF 發票，進行繁瑣的 Key-in 與人工核對，耗費大量時間。" },
+      { title: "規模化的物理限制", desc: "增加客戶就必須增聘人力，管理成本上升、出錯風險增加、利潤率被稀釋。" }
+    ],
+    m1_terms: [
+      { front: "Key-in（資料登打）", back: "將紙本或 PDF 上的數據手動輸入至電腦系統的繁瑣作業流程，是傳統會計事務所最耗時的低價值工作。" },
+      { front: "時間計價模式", back: "以工作時數為計費基準的商業模式。在此模式下，收入與投入時間成正比，無法產生規模經濟。" },
+      { front: "規模化的物理限制", back: "企業擴張營收時，必須等比例增加人力與資源，導致邊際成本無法遞減的結構性瓶頸。" }
+    ],
+    m1_q: [
+      { q: "傳統會計服務產業的商業模式主要依賴什麼？", opts: ["技術密集與資本計價","勞力密集與時間計價","知識密集與成果計價","自動化與訂閱制"], ans: 1, exp: "傳統模式高度依賴「勞力密集」與「時間計價」，以人力和工時換取報酬。" },
+      { q: "以下何者是傳統會計事務所的「低附加價值勞動」？", opts: ["稅務策略諮詢","財務報表分析","手動 Key-in 紙本憑證","企業併購顧問"], ans: 2, exp: "手動處理紙本憑證的 Key-in 作業是最典型的低附加價值勞動。" },
+      { q: "傳統事務所擴張營收時面臨什麼結構性問題？", opts: ["技術人才不足","必須等比例增聘基層助理","客戶忠誠度低","法規限制"], ans: 1, exp: "增加客戶數必須等比例增聘人力，這就是規模化的物理限制。" },
+      { q: "規模化的物理限制最終會導致什麼結果？", opts: ["客戶滿意度提升","企業利潤率被稀釋","技術創新加速","員工福利增加"], ans: 1, exp: "管理成本上升加上出錯風險增加，最終嚴重稀釋企業利潤率。" },
+      { q: "傳統會計助理每月需處理的非結構化資料不包括？", opts: ["紙本憑證","PDF 發票","銀行對帳單","區塊鏈交易記錄"], ans: 3, exp: "傳統流程處理紙本憑證、PDF 發票與銀行對帳單，區塊鏈交易記錄非傳統範疇。" },
+      { q: "「時間計價」模式的核心問題是什麼？", opts: ["收費太高","收入與時間成正比無法規模化","客戶無法接受","技術門檻太高"], ans: 1, exp: "時間計價模式下，收入與投入時間成正比，無法產生規模經濟效益。" },
+      { q: "傳統事務所增聘人力後，以下何者不會隨之增加？", opts: ["管理成本","出錯風險","邊際利潤率","人事開支"], ans: 2, exp: "增聘人力會增加管理成本、出錯風險和人事開支，但利潤率反而會被稀釋而非增加。" },
+      { q: "傳統會計產業的「瓶頸」本質上是什麼類型的問題？", opts: ["技術問題","商業模式的結構性問題","法規合規問題","人才培訓問題"], ans: 1, exp: "瓶頸的本質是商業模式的結構性問題——線性增長的物理限制。" }
+    ],
+
+    m2_nav: "2. 一人 AI 事務所的誕生",
+    m2_title: "創新突破：一人 AI 事務所的誕生",
+    m2_p1: "日本執業稅務會計師畠山謙人（@kandmybike）打破了線性增長的物理限制。他將 Anthropic 的 AI 工具視為「數位助理團隊」，建構了「員工 0 人、服務 60 家顧問公司」的極致一人企業（Solopreneur）模型。",
+    m2_p2: "「他的核心策略不是用 AI 來『代筆寫信』，而是將傳統的『記帳服務』徹底重塑為『自動化資料處理管線（Data Pipeline）』，讓自己能專注於高單價的稅務策略與財務顧問服務。」",
+    m2_cards: [
+      { title: "策略核心", desc: "將記帳服務重塑為自動化資料處理管線（Data Pipeline），非單純用 AI 代寫文章。" },
+      { title: "價值聚焦", desc: "解放自己專注於高單價的稅務策略與財務顧問服務，實現價值最大化。" }
+    ],
+    m2_terms: [
+      { front: "Solopreneur（極致一人企業）", back: "僅由一人經營、不聘僱員工的企業模式。透過 AI 與自動化工具，一人即可達成傳統需大量人力的服務規模。" },
+      { front: "Data Pipeline（資料處理管線）", back: "將原始資料經由一系列自動化步驟（萃取→轉換→載入），系統性處理為可用格式的工作流程架構。" },
+      { front: "Claude Cowork", back: "Anthropic 推出的桌面端 AI 工具，能直接讀取本地資料夾與 Office 軟體整合，是不具備程式背景的專業人士實踐自動化的最佳利器。" }
+    ],
+    m2_q: [
+      { q: "畠山謙人的一人事務所服務了多少家顧問公司？", opts: ["30家","60家","100家","120家"], ans: 1, exp: "他以零員工的一人企業模式，服務了 60 家顧問公司。" },
+      { q: "畠山謙人使用什麼 AI 工具作為數位助理團隊？", opts: ["OpenAI GPT","Google Gemini","Anthropic Claude","Microsoft Copilot"], ans: 2, exp: "他將 Anthropic 的 AI 工具視為「數位助理團隊」。" },
+      { q: "畠山的核心策略是什麼？", opts: ["用 AI 代筆寫信","將記帳重塑為自動化 Data Pipeline","增聘遠端員工","外包海外團隊"], ans: 1, exp: "核心策略是將記帳服務重塑為自動化資料處理管線（Data Pipeline）。" },
+      { q: "Solopreneur 模型的最大特色是什麼？", opts: ["大量聘僱遠端員工","以 AI 取代所有客戶互動","零員工達到大規模服務量能","只服務單一客戶"], ans: 2, exp: "Solopreneur 的特色是僅一人經營，透過 AI 自動化達成大規模服務。" },
+      { q: "Claude Cowork 最適合什麼類型的使用者？", opts: ["資深程式開發者","不具備程式背景的專業人士","大型企業 IT 部門","學生"], ans: 1, exp: "Cowork 直接在桌面端運作，能讀取本地資料夾，最適合不具備程式背景的專業人士。" },
+      { q: "畠山將自己的時間專注於什麼？", opts: ["基礎記帳工作","手動 Key-in","高單價稅務策略與財務顧問","軟體開發"], ans: 2, exp: "透過自動化處理基礎帳務，他專注於高單價的稅務策略與財務顧問服務。" },
+      { q: "Data Pipeline 的核心概念是什麼？", opts: ["手動逐筆處理資料","將資料經自動化步驟系統性處理","僅限程式設計師使用","取代所有人工判斷"], ans: 1, exp: "Data Pipeline 是將原始資料經由一系列自動化步驟處理為可用格式的工作流程。" },
+      { q: "一人 AI 事務所打破的是什麼？", opts: ["法規限制","線性增長的物理限制","語言障礙","地理限制"], ans: 1, exp: "一人 AI 事務所打破了傳統「增加客戶＝增加人力」的線性增長物理限制。" }
+    ],
+
+    m3_nav: "3. 憑證匯集與智慧分錄",
+    m3_title: "憑證匯集與智慧分錄",
+    m3_p1: "階段一「憑證匯集與資料萃取」的目標是將非結構化的實體或數位單據，轉化為機器可讀的標準格式。會計師為 60 家客戶建立專屬雲端同步資料夾，客戶每月匯入各類憑證照片與 PDF，Cowork 利用視覺與語意辨識能力自動萃取日期、金額、統一編號等資訊。",
+    m3_p2: "「階段二的核心是智慧分錄與帳務對接——會計師預先載入會計科目對照原則與客戶歷史交易習慣，Cowork 自動為每筆交易配對正確的會計科目，直接填入雲端會計軟體的匯入範本。」",
+    m3_timeline: [
+      { title: "步驟 1：建立雲端資料夾", desc: "為 60 家客戶各建立專屬的雲端同步資料夾（同步至會計師本機端）。" },
+      { title: "步驟 2：客戶匯入憑證", desc: "客戶每月將各類憑證照片、PDF 匯入該資料夾。" },
+      { title: "步驟 3：AI 自動萃取", desc: "Cowork 巡檢資料夾，利用視覺與語意辨識精準萃取日期、金額、統一編號等。" },
+      { title: "步驟 4：標準化輸出", desc: "將雜亂資訊轉換為標準化的 CSV 或 Excel 檔案。" },
+      { title: "步驟 5：載入分錄規則", desc: "預先載入會計科目對照原則與客戶歷史交易習慣作為全局指令。" },
+      { title: "步驟 6：自動配對科目", desc: "Cowork 自動為每筆交易配對正確會計科目（如「台灣高鐵」→「交通費」）。" }
+    ],
+    m3_terms: [
+      { front: "Data Ingestion（資料萃取）", back: "將非結構化的實體或數位單據（照片、PDF）轉化為機器可讀標準格式的自動化流程。" },
+      { front: "Global Instructions（全局指令）", back: "預先載入至 AI 系統的通用規則，如會計科目對照原則與客戶歷史交易習慣，確保一致性處理。" },
+      { front: "Automated Journal Entry（自動分錄）", back: "AI 依據預設規則，自動將標準化資料分類至正確的會計科目，免除人工建檔的繁瑣作業。" }
+    ],
+    m3_q: [
+      { q: "階段一的主要目標是什麼？", opts: ["生成財務報表","將非結構化單據轉化為機器可讀格式","進行稅務申報","撰寫顧問報告"], ans: 1, exp: "階段一目標是將非結構化的實體或數位單據轉化為機器可讀的標準格式。" },
+      { q: "Cowork 在階段一利用什麼能力萃取資料？", opts: ["僅文字辨識","視覺與語意辨識","人工輸入","語音辨識"], ans: 1, exp: "Cowork 利用強大的視覺與語意辨識能力自動讀取圖檔與文件。" },
+      { q: "階段一萃取的資訊不包括以下何者？", opts: ["日期","金額","統一編號","股票代碼"], ans: 3, exp: "自動萃取的是日期、金額、統一編號與交易對象，不包括股票代碼。" },
+      { q: "階段二中，「全局指令」包含什麼？", opts: ["公司人事資料","會計科目對照原則與客戶歷史交易習慣","股市行情","天氣資訊"], ans: 1, exp: "全局指令包含會計科目對照原則與客戶歷史交易習慣。" },
+      { q: "辨識到「台灣高鐵」會自動歸類為什麼科目？", opts: ["餐費","交通費","辦公用品","通訊費"], ans: 1, exp: "系統辨識到「台灣高鐵」即自動歸類為「交通費」。" },
+      { q: "階段一輸出的標準化檔案格式是？", opts: ["Word 文件","PowerPoint","CSV 或 Excel","圖片"], ans: 2, exp: "階段一將雜亂資訊轉換為標準化的 CSV 或 Excel 檔案。" },
+      { q: "階段二實現「無縫對接」是透過什麼？", opts: ["手動複製貼上","Cowork 與 Office 軟體整合","傳真","電話通知"], ans: 1, exp: "透過 Cowork 與 Office 軟體的整合，直接將分錄結果填入匯入範本。" },
+      { q: "客戶需要做什麼配合才能啟動自動化流程？", opts: ["學習程式設計","每月將憑證匯入雲端資料夾","親自到事務所","購買專用設備"], ans: 1, exp: "客戶只需每月將各類憑證照片、PDF 匯入專屬雲端資料夾。" }
+    ],
+
+    m4_nav: "4. 例外管理與商業洞察",
+    m4_title: "例外管理與商業洞察",
+    m4_p1: "階段三「例外管理與防呆檢核」是確保一人事務所能維持服務品質與擴張性的最關鍵步驟。系統自動進行交叉比對（核對銀行帳面餘額與實際存摺餘額、檢查缺少進項憑證的大額支出），發現異常時不中斷作業，而是自動生成「待釐清清單」。",
+    m4_p2: "「階段四讓 AI 接手最後一哩路——套用事務所專屬簡報範本，自動生成視覺化的月度營運分析報告，甚至能根據本月財務指標草擬客製化的財務健康度總結與節稅建議 Email。」",
+    m4_cards: [
+      { title: "例外管理（Management by Exception）", desc: "AI 自動進行交叉比對，異常項目獨立抽離生成待釐清清單，會計師只需審查例外項目。" },
+      { title: "商業洞察產出", desc: "自動生成視覺化月度報告，並根據財務指標草擬客製化節稅建議 Email。" }
+    ],
+    m4_terms: [
+      { front: "Management by Exception（例外管理）", back: "一種管理方法：系統自動處理常規事項，僅將異常或例外項目提報給管理者審查，大幅提升決策效率。" },
+      { front: "Exception Report（待釐清清單）", back: "由 AI 自動生成的報告，彙整所有邏輯異常或資料缺漏的項目，供會計師集中審查與確認。" },
+      { front: "Business Insights（商業洞察）", back: "從財務數據中提取的策略性資訊，如費用率變化、現金流趨勢，轉化為可執行的管理建議與節稅策略。" }
+    ],
+    m4_q: [
+      { q: "階段三被稱為最關鍵步驟的原因是？", opts: ["最耗時","確保服務品質與擴張性","最難自動化","客戶最重視"], ans: 1, exp: "例外管理是確保一人事務所能維持服務品質與擴張性的最關鍵步驟。" },
+      { q: "系統交叉比對的項目包括什麼？", opts: ["員工出勤記錄","銀行帳面餘額與實際存摺餘額","股票漲跌幅","客戶滿意度"], ans: 1, exp: "交叉比對包括核對銀行帳面餘額與實際存摺餘額等。" },
+      { q: "發現邏輯異常時，系統會怎麼做？", opts: ["立即中斷所有作業","自動修改數據","獨立抽離生成待釐清清單","通知客戶銀行"], ans: 2, exp: "系統不中斷整體作業，而是將有疑慮項目獨立抽離，生成待釐清清單。" },
+      { q: "會計師的寶貴時間投資在什麼？", opts: ["手動 Key-in","審查待釐清清單","開發軟體","行政庶務"], ans: 1, exp: "會計師只需投資時間審查待釐清清單並向客戶確認異常項目。" },
+      { q: "階段四的「最後一哩路」指的是什麼？", opts: ["資料萃取","分錄配對","報表視覺化與顧問建議","稅務申報"], ans: 2, exp: "最後一哩路是由 AI 接手的報表視覺化與顧問建議產出。" },
+      { q: "AI 自動草擬的 Email 內容包括什麼？", opts: ["日常問候","財務健康度總結與節稅建議","產品推銷","會議通知"], ans: 1, exp: "AI 能根據本月財務指標草擬客製化的財務健康度總結與節稅建議 Email。" },
+      { q: "視覺化報告是套用什麼範本產生的？", opts: ["免費線上範本","事務所專屬簡報範本","政府規定格式","客戶提供範本"], ans: 1, exp: "套用事務所專屬的簡報範本，自動生成視覺化的月度報告。" },
+      { q: "以下何者是階段四會分析的財務指標？", opts: ["社群媒體按讚數","費用率上升與現金流變化","員工滿意度","網站流量"], ans: 1, exp: "AI 會根據費用率上升、現金流變化等財務指標提供建議。" }
+    ],
+
+    m5_nav: "5. 典範轉移的啟示",
+    m5_title: "典範轉移的啟示",
+    m5_p1: "這個案例完美展示了如何利用 AI 進行「低價值勞動的自動化」與「高價值服務的規模化」。透過流程再造，專業人士得以從繁瑣的作業中解放，重新定義自身的商業價值。",
+    m5_p2: "「關鍵不是 AI 能做什麼，而是人類專業者如何重新設計工作流程，讓 AI 處理標準化的低價值任務，自己則聚焦在需要判斷力、創造力和信任關係的高價值服務上。」",
+    m5_cards: [
+      { title: "低價值勞動自動化", desc: "資料登打、憑證辨識、會計分錄、交叉比對——這些標準化的重複性工作交由 AI 處理。" },
+      { title: "高價值服務規模化", desc: "稅務策略、財務顧問、客製化報告——需要專業判斷力的服務得以服務更多客戶。" },
+      { title: "流程再造思維", desc: "重新設計工作流程而非僅導入工具，才是典範轉移的核心。" },
+      { title: "一人企業新典範", desc: "AI 不是取代人類，而是放大一人的產能至過去需要整個團隊才能達成的規模。" }
+    ],
+    m5_terms: [
+      { front: "典範轉移（Paradigm Shift）", back: "基本假設或運作方式的根本性變革。在此脈絡中指從「人力驅動」轉向「AI 驅動」的會計服務模式革命。" },
+      { front: "流程再造（Process Reengineering）", back: "從根本重新思考與設計業務流程，而非僅在現有流程上修修補補。是實現典範轉移的方法論。" },
+      { front: "規模化（Scaling）", back: "在不等比例增加成本的前提下，擴大服務量能與營收的能力。AI 自動化使一人企業具備規模化的可能。" }
+    ],
+    m5_q: [
+      { q: "這個案例的核心啟示是什麼？", opts: ["AI 將取代所有會計師","低價值自動化＋高價值規模化","只要有 AI 就不需要專業知識","傳統會計模式仍然最好"], ans: 1, exp: "核心啟示是利用 AI 進行低價值勞動自動化與高價值服務規模化。" },
+      { q: "典範轉移的核心是什麼？", opts: ["購買最新軟體","重新設計工作流程","增加工作時數","降低服務價格"], ans: 1, exp: "重新設計工作流程而非僅導入工具，才是典範轉移的核心。" },
+      { q: "AI 在此模式中的角色是什麼？", opts: ["取代人類","放大一人的產能","降低服務品質","增加管理複雜度"], ans: 1, exp: "AI 不是取代人類，而是放大一人的產能至團隊規模。" },
+      { q: "以下何者屬於「高價值服務」？", opts: ["資料登打","憑證辨識","稅務策略諮詢","交叉比對"], ans: 2, exp: "稅務策略諮詢需要專業判斷力，屬於高價值服務。" },
+      { q: "流程再造與單純導入工具的差異在哪？", opts: ["沒有差異","流程再造是從根本重新設計業務流程","導入工具更有效","流程再造只改變表面"], ans: 1, exp: "流程再造是從根本重新思考與設計，而非在現有流程上修補。" },
+      { q: "規模化在此脈絡中的定義是？", opts: ["增加員工數","不等比例增加成本下擴大服務量能","降低服務品質","縮小業務範圍"], ans: 1, exp: "規模化是在不等比例增加成本的前提下擴大服務量能與營收。" },
+      { q: "專業人士在 AI 時代應聚焦什麼？", opts: ["學習程式設計","需要判斷力、創造力和信任關係的服務","手動資料處理","降低收費"], ans: 1, exp: "應聚焦需要判斷力、創造力和信任關係的高價值服務。" },
+      { q: "以下何者最能描述此案例的商業模式創新？", opts: ["以量取勝","一人 AI 驅動的極致效率模型","傳統外包模式","大量聘僱低薪助理"], ans: 1, exp: "這是「員工 0 人、服務 60 家」的一人 AI 驅動極致效率模型。" }
+    ],
+
+    m6_nav: "6. 外部資源", m6_title: "延伸學習資源", m6_desc: "精選與 AI 會計自動化、一人企業相關的外部學習資源。",
+    mlab_nav: "7. 互動實驗室", mlab_title: "互動實驗室", mlab_desc: "透過互動圖表深入理解傳統 vs AI 驅動會計事務所的效率差異與成本結構。",
+
+    date: "Version 2026.03.17",
+    copyright: "For Educational Use Only",
+    architect_label: "Architect:",
+    architect_name: "Prof. Shihmin Lo",
+    architect_url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+  },
+  en: {
+    title: "Pain Points & Paradigm Shift in Traditional Accounting", subtitle: "The AI-Driven One-Person Firm Revolution",
+    nav_modules: "Module Menu", nav_prev: "Previous", nav_next: "Next Module",
+    key_terms: "Key Terms", flip_prompt: "Click to flip", audio_read: "Audio Guide",
+    quiz_title: "Module Quiz (Random 4 Questions)",
+    submit: "Submit", retry: "Retry",
+    score: "Score", correct: "Correct", incorrect: "Incorrect", explanation: "Explanation",
+    process_steps: "Process Steps",
+    course_intro: "Course Introduction",
+    course_modules: "Course Modules",
+
+    analytics_title: "Learning Analytics", analytics_desc: "Track your learning progress and interaction data. Export your complete learning record.",
+    analytics_form_title: "Student Information",
+    analytics_group: "Group", analytics_dept: "Department",
+    analytics_dept_ph: "e.g., IBS3", analytics_id: "Student ID",
+    analytics_id_ph: "e.g., 112212099", analytics_name: "Name",
+    analytics_name_ph: "e.g., Jimmy Lo",
+    analytics_export_csv: "Export CSV Record",
+    analytics_fill_required: "Please fill in all fields to unlock export",
+    group_options: ["G1","G2","G3","G4","G5","Others"],
+    analytics_total_time: "Total Study Time", analytics_total_clicks: "Total Interactions",
+    analytics_overall_acc: "Overall Quiz Accuracy",
+    analytics_module: "Module", analytics_time: "Time Spent",
+    analytics_clicks: "Click Count", analytics_acc: "Accuracy",
+    analytics_correct_ans_total: "Correct / Answered / Total",
+    analytics_no_data: "Not yet taken", analytics_sec: "sec", analytics_times: "times",
+
+    m0_nav: "0. Overview",
+    m0_title: "Pain Points & Paradigm Shift in Traditional Accounting",
+    m0_intro: "This course explores how the traditional tax and accounting service industry can achieve a paradigm shift from labor-intensive 'time-based billing' to an ultimate 'One-Person AI Firm' efficiency model through AI tools. Based on the real case of Japanese CPA Kento Hatakeyama, we deconstruct the four stages of the Claude Cowork automated workflow.",
+    m0_why: "Why Is This Course Important?",
+    m0_why_desc: "AI is redefining the business models of professional services. Understanding how to automate low-value labor and scale high-value services is essential strategic thinking for every accounting professional. This is not just a technology upgrade — it's a business paradigm revolution.",
+    m0_modules: [
+      { num: "01", title: "Industry Status & Traditional Bottlenecks", desc: "Analyzing two structural problems of labor-intensive accounting services" },
+      { num: "02", title: "Birth of the One-Person AI Firm", desc: "How Kento Hatakeyama serves 60 clients with zero employees" },
+      { num: "03", title: "Document Collection & Smart Journaling", desc: "Stages 1-2: From unstructured data to automated bookkeeping" },
+      { num: "04", title: "Exception Management & Business Insights", desc: "Stages 3-4: Quality control and high-value report generation" },
+      { num: "05", title: "Insights from the Paradigm Shift", desc: "Strategic framework: Low-value automation × High-value scaling" }
+    ],
+    m0_stats: [
+      { val: "0", label: "Employees" },
+      { val: "60", label: "Clients Served" },
+      { val: "4 Stages", label: "Automation Pipeline" },
+      { val: "100%", label: "AI-Driven" }
+    ],
+    m0_start: "Start Learning →",
+
+    m1_nav: "1. Industry & Bottlenecks",
+    m1_title: "Industry Status & Traditional Bottlenecks",
+    m1_p1: "In the traditional tax and accounting service industry, the business model is highly dependent on 'labor intensity' and 'time-based billing.' Accountants and assistants spend massive amounts of time each month manually processing paper vouchers, PDF invoices, and inconsistently formatted bank statements through tedious data entry (Key-in) and manual reconciliation.",
+    m1_p2: "\"If a traditional firm wants to increase its client base (expand revenue), it must proportionally hire more junior assistants. This not only causes management costs to rise sharply, but also increases error risks, ultimately severely diluting the firm's profit margins.\" — This is the physical limitation of scaling.",
+    m1_cards: [
+      { title: "Low Value-Added Labor", desc: "Manually processing paper vouchers and PDF invoices through tedious Key-in and reconciliation, consuming massive time." },
+      { title: "Physical Limits to Scaling", desc: "Adding clients requires adding staff, driving up management costs, error risks, and diluting profit margins." }
+    ],
+    m1_terms: [
+      { front: "Key-in (Data Entry)", back: "The tedious process of manually inputting data from paper documents or PDFs into computer systems — the most time-consuming low-value task in traditional accounting firms." },
+      { front: "Time-Based Billing", back: "A business model where fees are based on working hours. Under this model, revenue is proportional to time invested, making economies of scale impossible." },
+      { front: "Physical Limits to Scaling", back: "A structural bottleneck where business expansion requires proportional increases in labor and resources, preventing marginal cost reduction." }
+    ],
+    m1_q: [
+      { q: "What does the traditional accounting service model primarily rely on?", opts: ["Technology-intensive & capital billing","Labor-intensive & time-based billing","Knowledge-intensive & outcome billing","Automation & subscription model"], ans: 1, exp: "The traditional model relies heavily on 'labor intensity' and 'time-based billing.'" },
+      { q: "Which is an example of 'low value-added labor' in traditional firms?", opts: ["Tax strategy consulting","Financial statement analysis","Manual Key-in of paper vouchers","M&A advisory"], ans: 2, exp: "Manual Key-in of paper vouchers is the most typical low value-added labor." },
+      { q: "What structural problem do traditional firms face when expanding?", opts: ["Lack of tech talent","Must proportionally hire more junior staff","Low client loyalty","Regulatory restrictions"], ans: 1, exp: "Expanding client base requires proportional hiring — the physical limitation of scaling." },
+      { q: "What does the physical scaling limitation ultimately cause?", opts: ["Higher client satisfaction","Diluted profit margins","Faster innovation","Better employee benefits"], ans: 1, exp: "Rising management costs plus increased error risks severely dilute profit margins." },
+      { q: "Which is NOT an unstructured document processed by traditional assistants?", opts: ["Paper vouchers","PDF invoices","Bank statements","Blockchain transaction records"], ans: 3, exp: "Traditional processes handle paper vouchers, PDF invoices, and bank statements — not blockchain records." },
+      { q: "What is the core problem with time-based billing?", opts: ["Fees are too high","Revenue scales linearly with time, preventing scale economies","Clients can't accept it","Tech barrier is too high"], ans: 1, exp: "Revenue is proportional to time invested, making economies of scale impossible." },
+      { q: "Which does NOT increase when a traditional firm hires more staff?", opts: ["Management costs","Error risks","Marginal profit rate","Personnel expenses"], ans: 2, exp: "More staff increases costs and risks, but profit margins are actually diluted, not increased." },
+      { q: "The traditional accounting 'bottleneck' is essentially what type of problem?", opts: ["Technical problem","Structural business model problem","Regulatory compliance issue","Talent training problem"], ans: 1, exp: "The bottleneck is fundamentally a structural business model problem — linear growth limitations." }
+    ],
+
+    m2_nav: "2. One-Person AI Firm",
+    m2_title: "Innovation: Birth of the One-Person AI Firm",
+    m2_p1: "Japanese CPA Kento Hatakeyama (@kandmybike) broke through the physical limitations of linear growth. He treats Anthropic's AI tools as a 'digital assistant team,' building the ultimate Solopreneur model with 'zero employees serving 60 consulting firms.'",
+    m2_p2: "\"His core strategy wasn't using AI to 'ghostwrite letters,' but to fundamentally reshape traditional 'bookkeeping services' into an 'automated Data Pipeline,' freeing himself to focus on high-value tax strategy and financial advisory services.\"",
+    m2_cards: [
+      { title: "Strategic Core", desc: "Reshape bookkeeping into an automated Data Pipeline — not simply using AI to draft documents." },
+      { title: "Value Focus", desc: "Free yourself to focus on high-value tax strategy and financial advisory, maximizing value creation." }
+    ],
+    m2_terms: [
+      { front: "Solopreneur", back: "A business model run by a single person with no employees. Through AI and automation tools, one person can achieve the service scale traditionally requiring large teams." },
+      { front: "Data Pipeline", back: "A workflow architecture that systematically processes raw data through automated steps (Extract → Transform → Load) into usable formats." },
+      { front: "Claude Cowork", back: "Anthropic's desktop AI tool that directly accesses local folders and integrates with Office software — ideal for professionals without programming backgrounds." }
+    ],
+    m2_q: [
+      { q: "How many consulting firms does Hatakeyama's one-person firm serve?", opts: ["30","60","100","120"], ans: 1, exp: "He serves 60 consulting firms with his zero-employee one-person model." },
+      { q: "What AI tool does Hatakeyama use as his digital assistant team?", opts: ["OpenAI GPT","Google Gemini","Anthropic Claude","Microsoft Copilot"], ans: 2, exp: "He treats Anthropic's AI tools as his 'digital assistant team.'" },
+      { q: "What is Hatakeyama's core strategy?", opts: ["Using AI to ghostwrite letters","Reshaping bookkeeping into an automated Data Pipeline","Hiring remote workers","Outsourcing overseas"], ans: 1, exp: "The core strategy is reshaping bookkeeping into an automated Data Pipeline." },
+      { q: "What is the defining feature of the Solopreneur model?", opts: ["Hiring many remote workers","Replacing all client interactions with AI","Zero employees achieving large-scale service capacity","Serving only one client"], ans: 2, exp: "Solopreneur's hallmark: one person achieves large-scale service through AI automation." },
+      { q: "What type of user is Claude Cowork best suited for?", opts: ["Senior software developers","Professionals without programming backgrounds","Large enterprise IT departments","Students"], ans: 1, exp: "Cowork runs on desktop, accesses local folders — ideal for professionals without programming backgrounds." },
+      { q: "What does Hatakeyama focus his time on?", opts: ["Basic bookkeeping","Manual Key-in","High-value tax strategy & financial advisory","Software development"], ans: 2, exp: "By automating basic bookkeeping, he focuses on high-value tax strategy and advisory." },
+      { q: "What is the core concept of a Data Pipeline?", opts: ["Manually processing data one by one","Systematically processing data through automated steps","Only for programmers","Replacing all human judgment"], ans: 1, exp: "A Data Pipeline systematically processes raw data through automated steps into usable formats." },
+      { q: "What did the one-person AI firm break through?", opts: ["Regulatory restrictions","Physical limitations of linear growth","Language barriers","Geographic limitations"], ans: 1, exp: "It broke through the traditional linear growth limitation of 'more clients = more staff.'" }
+    ],
+
+    m3_nav: "3. Collection & Smart Journaling",
+    m3_title: "Document Collection & Smart Journaling",
+    m3_p1: "Stage 1 'Document Collection & Data Extraction' aims to transform unstructured physical or digital documents into machine-readable standardized formats. The accountant sets up dedicated cloud-synced folders for 60 clients. Clients upload voucher photos and PDFs monthly, and Cowork uses visual and semantic recognition to automatically extract dates, amounts, tax IDs, and other information.",
+    m3_p2: "\"Stage 2's core is Smart Journal Entry & Bookkeeping Integration — the accountant pre-loads accounting chart mapping rules and client transaction history as Global Instructions. Cowork automatically matches each transaction to the correct account, directly filling the cloud accounting software's import template.\"",
+    m3_timeline: [
+      { title: "Step 1: Set Up Cloud Folders", desc: "Create dedicated cloud-synced folders for each of the 60 clients (synced to accountant's local machine)." },
+      { title: "Step 2: Client Uploads Documents", desc: "Clients upload various voucher photos and PDFs to their folders monthly." },
+      { title: "Step 3: AI Auto-Extraction", desc: "Cowork scans folders, using visual & semantic recognition to accurately extract dates, amounts, tax IDs, etc." },
+      { title: "Step 4: Standardized Output", desc: "Convert messy information into standardized CSV or Excel files." },
+      { title: "Step 5: Load Journal Rules", desc: "Pre-load accounting chart mapping rules and client transaction history as Global Instructions." },
+      { title: "Step 6: Auto-Match Accounts", desc: "Cowork automatically matches each transaction to correct accounts (e.g., 'Taiwan HSR' → 'Transportation')." }
+    ],
+    m3_terms: [
+      { front: "Data Ingestion", back: "The automated process of transforming unstructured physical or digital documents (photos, PDFs) into machine-readable standardized formats." },
+      { front: "Global Instructions", back: "Universal rules pre-loaded into the AI system, such as accounting chart mapping and client transaction history, ensuring consistent processing." },
+      { front: "Automated Journal Entry", back: "AI automatically classifies standardized data into correct accounting categories based on preset rules, eliminating tedious manual filing." }
+    ],
+    m3_q: [
+      { q: "What is the primary goal of Stage 1?", opts: ["Generate financial reports","Transform unstructured documents into machine-readable format","File tax returns","Write advisory reports"], ans: 1, exp: "Stage 1 transforms unstructured documents into machine-readable standardized formats." },
+      { q: "What capabilities does Cowork use in Stage 1?", opts: ["Text recognition only","Visual & semantic recognition","Manual input","Voice recognition"], ans: 1, exp: "Cowork uses powerful visual and semantic recognition to read images and documents." },
+      { q: "Which is NOT extracted in Stage 1?", opts: ["Dates","Amounts","Tax IDs","Stock ticker symbols"], ans: 3, exp: "Stage 1 extracts dates, amounts, tax IDs, and counterparties — not stock symbols." },
+      { q: "What do 'Global Instructions' in Stage 2 contain?", opts: ["Company HR data","Accounting chart mapping & client transaction history","Stock market data","Weather info"], ans: 1, exp: "Global Instructions contain accounting chart mapping and client transaction history." },
+      { q: "Recognizing 'Taiwan HSR' auto-classifies to which account?", opts: ["Meals","Transportation","Office supplies","Communications"], ans: 1, exp: "The system recognizes 'Taiwan HSR' and auto-classifies it as 'Transportation.'" },
+      { q: "What is the standardized output format of Stage 1?", opts: ["Word documents","PowerPoint","CSV or Excel","Images"], ans: 2, exp: "Stage 1 converts messy information into standardized CSV or Excel files." },
+      { q: "How is 'seamless integration' achieved in Stage 2?", opts: ["Manual copy-paste","Cowork & Office software integration","Fax","Phone calls"], ans: 1, exp: "Through Cowork's integration with Office software, results are directly filled into import templates." },
+      { q: "What do clients need to do to enable the automation?", opts: ["Learn programming","Upload documents to cloud folders monthly","Visit the office in person","Purchase special equipment"], ans: 1, exp: "Clients simply upload voucher photos and PDFs to their dedicated cloud folders monthly." }
+    ],
+
+    m4_nav: "4. Exception Mgmt & Insights",
+    m4_title: "Exception Management & Business Insights",
+    m4_p1: "Stage 3 'Exception Management & Error Prevention' is the most critical step ensuring a one-person firm can maintain service quality and scalability. The system auto-performs cross-referencing (checking bank balance vs. passbook balance, identifying large expenses missing input vouchers), and when anomalies are found, generates an 'Exception Report' without interrupting the overall workflow.",
+    m4_p2: "\"Stage 4 lets AI handle the last mile — applying the firm's proprietary presentation templates to auto-generate visual monthly operational analysis reports, and even drafting customized 'Financial Health Summary & Tax-Saving Tips' emails based on the month's financial indicators.\"",
+    m4_cards: [
+      { title: "Management by Exception", desc: "AI auto-performs cross-referencing, isolating anomalies into an Exception Report. The accountant only reviews exceptions." },
+      { title: "Business Insights Output", desc: "Auto-generates visual monthly reports and drafts customized tax-saving recommendation emails based on financial indicators." }
+    ],
+    m4_terms: [
+      { front: "Management by Exception", back: "A management approach where the system auto-handles routine items and only escalates anomalies or exceptions for manager review, greatly improving decision efficiency." },
+      { front: "Exception Report", back: "An AI-generated report consolidating all items with logical anomalies or data gaps, enabling focused review and confirmation by the accountant." },
+      { front: "Business Insights", back: "Strategic information extracted from financial data — such as expense ratio changes and cash flow trends — converted into actionable management recommendations and tax strategies." }
+    ],
+    m4_q: [
+      { q: "Why is Stage 3 called the most critical step?", opts: ["Most time-consuming","Ensures service quality & scalability","Hardest to automate","Most valued by clients"], ans: 1, exp: "Exception management ensures a one-person firm can maintain service quality and scalability." },
+      { q: "What does the system cross-reference?", opts: ["Employee attendance","Bank balance vs. actual passbook balance","Stock price fluctuations","Customer satisfaction"], ans: 1, exp: "Cross-referencing includes checking bank balance vs. actual passbook balance." },
+      { q: "What happens when logical anomalies are found?", opts: ["All operations stop immediately","Data is auto-modified","Anomalies are isolated into an Exception Report","Client's bank is notified"], ans: 2, exp: "The system doesn't interrupt operations — anomalies are isolated into an Exception Report." },
+      { q: "Where does the accountant invest their valuable time?", opts: ["Manual Key-in","Reviewing the Exception Report","Software development","Administrative tasks"], ans: 1, exp: "The accountant only invests time reviewing the Exception Report and confirming anomalies with clients." },
+      { q: "What is the 'last mile' in Stage 4?", opts: ["Data extraction","Journal matching","Report visualization & advisory recommendations","Tax filing"], ans: 2, exp: "The last mile is AI-handled report visualization and advisory recommendations." },
+      { q: "What content does the AI-drafted email include?", opts: ["Daily greetings","Financial health summary & tax-saving tips","Product promotions","Meeting notices"], ans: 1, exp: "AI drafts customized Financial Health Summary & Tax-Saving Tips emails." },
+      { q: "What template is used for visual reports?", opts: ["Free online template","Firm's proprietary presentation template","Government-mandated format","Client-provided template"], ans: 1, exp: "The firm's proprietary presentation template is used for visual monthly reports." },
+      { q: "Which financial indicator does Stage 4 analyze?", opts: ["Social media likes","Expense ratio changes & cash flow shifts","Employee satisfaction","Website traffic"], ans: 1, exp: "AI analyzes expense ratio changes, cash flow shifts, and other financial indicators." }
+    ],
+
+    m5_nav: "5. Paradigm Shift Insights",
+    m5_title: "Insights from the Paradigm Shift",
+    m5_p1: "This case perfectly demonstrates how to use AI for 'automation of low-value labor' and 'scaling of high-value services.' Through process reengineering, professionals can be liberated from tedious operations to redefine their business value.",
+    m5_p2: "\"The key is not what AI can do, but how human professionals redesign workflows — letting AI handle standardized low-value tasks while focusing on high-value services requiring judgment, creativity, and trust relationships.\"",
+    m5_cards: [
+      { title: "Automate Low-Value Labor", desc: "Data entry, voucher recognition, journal entries, cross-referencing — standardized repetitive work handled by AI." },
+      { title: "Scale High-Value Services", desc: "Tax strategy, financial advisory, custom reports — services requiring professional judgment can serve more clients." },
+      { title: "Process Reengineering Mindset", desc: "Redesigning workflows from scratch, not just adopting tools, is the core of paradigm shift." },
+      { title: "New Solopreneur Paradigm", desc: "AI doesn't replace humans — it amplifies one person's capacity to the scale previously requiring an entire team." }
+    ],
+    m5_terms: [
+      { front: "Paradigm Shift", back: "A fundamental change in basic assumptions or operating methods. Here it refers to the revolution from 'human-driven' to 'AI-driven' accounting service models." },
+      { front: "Process Reengineering", back: "Fundamentally rethinking and redesigning business processes from scratch, rather than patching existing workflows. The methodology for achieving paradigm shift." },
+      { front: "Scaling", back: "The ability to expand service capacity and revenue without proportionally increasing costs. AI automation enables one-person firms to achieve scaling." }
+    ],
+    m5_q: [
+      { q: "What is the core insight of this case?", opts: ["AI will replace all accountants","Low-value automation + high-value scaling","AI alone eliminates the need for expertise","Traditional accounting is still best"], ans: 1, exp: "The core insight: use AI for low-value labor automation and high-value service scaling." },
+      { q: "What is the core of paradigm shift?", opts: ["Buying the latest software","Redesigning workflows","Increasing work hours","Lowering service prices"], ans: 1, exp: "Redesigning workflows, not just adopting tools, is the core of paradigm shift." },
+      { q: "What role does AI play in this model?", opts: ["Replacing humans","Amplifying one person's capacity","Reducing service quality","Adding management complexity"], ans: 1, exp: "AI doesn't replace humans — it amplifies one person's capacity to team-level scale." },
+      { q: "Which qualifies as a 'high-value service'?", opts: ["Data entry","Voucher recognition","Tax strategy consulting","Cross-referencing"], ans: 2, exp: "Tax strategy consulting requires professional judgment — a high-value service." },
+      { q: "How does process reengineering differ from simply adopting tools?", opts: ["No difference","Reengineering fundamentally redesigns business processes","Adopting tools is more effective","Reengineering only changes the surface"], ans: 1, exp: "Process reengineering fundamentally rethinks and redesigns, rather than patching existing processes." },
+      { q: "How is 'scaling' defined in this context?", opts: ["Increasing employee count","Expanding service capacity without proportional cost increase","Reducing service quality","Shrinking business scope"], ans: 1, exp: "Scaling means expanding service capacity and revenue without proportionally increasing costs." },
+      { q: "What should professionals focus on in the AI era?", opts: ["Learning to code","Services requiring judgment, creativity, and trust","Manual data processing","Lowering fees"], ans: 1, exp: "Focus on high-value services requiring judgment, creativity, and trust relationships." },
+      { q: "Which best describes this case's business model innovation?", opts: ["Volume-based approach","One-person AI-driven ultimate efficiency model","Traditional outsourcing","Mass-hiring low-cost assistants"], ans: 1, exp: "This is a 'zero employees, 60 clients' one-person AI-driven ultimate efficiency model." }
+    ],
+
+    m6_nav: "6. Resources", m6_title: "Extended Learning Resources", m6_desc: "Curated external resources on AI accounting automation and solopreneurship.",
+    mlab_nav: "7. Interactive Lab", mlab_title: "Interactive Lab", mlab_desc: "Explore the efficiency differences and cost structures between traditional vs. AI-driven accounting firms through interactive charts.",
+
+    date: "Version 2026.03.17",
+    copyright: "For Educational Use Only",
+    architect_label: "Architect:",
+    architect_name: "Prof. Shihmin Lo",
+    architect_url: "https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo"
+  }
+};
+
+const TOTAL = 9;
+
+// ===== Reusable Components =====
+const FlipCard = ({ front, back, t }) => {
+  const [flipped, setFlipped] = useState(false);
+  return (
+    <div className="perspective cursor-pointer h-36" onClick={() => setFlipped(!flipped)}>
+      <div className={`transform-style-3d relative w-full h-full transition-transform duration-500 ${flipped ? 'rotate-y-180' : ''}`}>
+        <div className="backface-hidden absolute inset-0 bg-white dark:bg-slate-800 rounded-xl p-4 flex flex-col items-center justify-center border border-slate-200 dark:border-slate-700 shadow-sm">
+          <p className="font-serif font-bold text-center text-[#004030] dark:text-[#D8C3A5]">{front}</p>
+          <p className="text-xs text-slate-400 mt-2">{t.flip_prompt}</p>
+        </div>
+        <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#004030] dark:bg-slate-700 rounded-xl p-4 flex items-center justify-center">
+          <p className="text-sm text-center text-[#D8C3A5] dark:text-slate-200 leading-relaxed">{back}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Quiz component with key-based reset
+const ModuleQuiz = ({ questions, t, moduleId, onQuizSubmit }) => {
+  const [selected, setSelected] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [quizIndices] = useState(() =>
+    [...Array(questions.length).keys()].sort(() => Math.random() - 0.5).slice(0, 4)
+  );
+  return (
+    <div className="mt-8 bg-slate-50 dark:bg-slate-900/50 rounded-2xl p-6 border border-slate-200 dark:border-slate-700">
+      <h3 className="text-lg font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-6">{t.quiz_title}</h3>
+      {quizIndices.map((qIdx, i) => {
+        const q = questions[qIdx];
+        return (
+          <div key={qIdx} className="mb-6">
+            <p className="font-bold mb-3">{i+1}. {q.q}</p>
+            <div className="space-y-2">
+              {q.opts.map((opt, oIdx) => (
+                <button key={oIdx} onClick={() => !submitted && setSelected(s => ({...s, [i]: oIdx}))}
+                  className={`w-full text-left px-4 py-3 rounded-lg border transition-all text-sm
+                    ${submitted
+                      ? oIdx === q.ans ? 'bg-green-100 border-green-500 dark:bg-green-900/30'
+                        : selected[i] === oIdx ? 'bg-red-100 border-red-400 dark:bg-red-900/30' : 'border-slate-200 dark:border-slate-700'
+                      : selected[i] === oIdx ? 'border-[#004030] dark:border-[#D8C3A5] bg-[#004030]/5' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                    }`}>
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {submitted && <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 italic">{t.explanation}：{q.exp}</p>}
+          </div>
+        );
+      })}
+      {!submitted
+        ? <button onClick={() => { setSubmitted(true); const c = quizIndices.filter((qIdx,i) => selected[i] === questions[qIdx].ans).length; onQuizSubmit(moduleId, c, quizIndices.length); }}
+            disabled={Object.keys(selected).length < quizIndices.length}
+            className="px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg disabled:opacity-40">
+            {t.submit}
+          </button>
+        : <div className="flex items-center gap-4">
+            <span className="font-bold text-[#004030] dark:text-[#D8C3A5]">{t.score}: {quizIndices.filter((qIdx,i) => selected[i] === questions[qIdx].ans).length}/{quizIndices.length}</span>
+            <button onClick={() => { setSelected({}); setSubmitted(false); }}
+              className="px-6 py-2 border border-[#004030] dark:border-[#D8C3A5] text-[#004030] dark:text-[#D8C3A5] font-bold rounded-lg">
+              {t.retry}
+            </button>
+          </div>
+      }
+    </div>
+  );
+};
+
+const LinkCard = ({label, url, desc}) => (
+  <a href={url} target="_blank" rel="noopener noreferrer"
+    className="block bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all group">
+    <div className="flex items-start justify-between gap-2 mb-2">
+      <span className="font-bold font-serif text-sm text-[#004030] dark:text-[#D8C3A5] group-hover:underline leading-snug">{label}</span>
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 opacity-40"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+    </div>
+    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{desc}</p>
+  </a>
+);
+
+const H2 = ({children}) => <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black text-[#004030] dark:text-[#D8C3A5]">{children}</h2>;
+
+// Module title with icon and number (matching sidebar)
+const ModuleHeader = ({icon, navTitle, title}) => (
+  <div className="flex items-center gap-3 mb-2">
+    <span className="text-[#004030] dark:text-[#D8C3A5]">{icon}</span>
+    <div>
+      <p className="text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">{navTitle}</p>
+      <H2>{title}</H2>
+    </div>
+  </div>
+);
+
+// ===== Lab Components (Top-level) =====
+const ScalingComparisonLab = ({lang}) => {
+  const [clients, setClients] = useState(30);
+  const tradStaff = Math.ceil(clients / 10);
+  const tradCost = tradStaff * 35000;
+  const aiCost = 5000 + clients * 100;
+  const tradProfit = clients * 15000 - tradCost;
+  const aiProfit = clients * 15000 - aiCost;
+  const maxBar = Math.max(tradCost, aiCost, tradProfit, aiProfit, 1);
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'傳統 vs AI 事務所成本比較':'Traditional vs AI Firm Cost Comparison'}
+      </h4>
+      <label className="text-sm text-slate-600 dark:text-slate-400 block mb-2">
+        {lang==='zh'?'客戶數量':'Number of Clients'}: <strong>{clients}</strong>
+      </label>
+      <input type="range" min="10" max="100" value={clients} onChange={e=>setClients(+e.target.value)} className="w-full mb-4 accent-[#004030]"/>
+      <div className="space-y-3 text-sm">
+        {[
+          {label: lang==='zh'?'傳統人事成本':'Traditional Staff Cost', val: tradCost, color:'bg-red-400'},
+          {label: lang==='zh'?'AI 工具成本':'AI Tool Cost', val: aiCost, color:'bg-emerald-400'},
+          {label: lang==='zh'?'傳統利潤':'Traditional Profit', val: Math.max(0,tradProfit), color:'bg-red-200'},
+          {label: lang==='zh'?'AI 利潤':'AI Profit', val: Math.max(0,aiProfit), color:'bg-emerald-200'}
+        ].map((item,i) => (
+          <div key={i}>
+            <div className="flex justify-between mb-1"><span>{item.label}</span><span className="font-bold">¥{item.val.toLocaleString()}</span></div>
+            <div className="h-4 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+              <div className={`h-full ${item.color} rounded-full transition-all duration-300`} style={{width:`${(item.val/maxBar)*100}%`}}/>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500 mt-3">
+        {lang==='zh'?`傳統模式需 ${tradStaff} 名助理（每 10 客戶 1 人）`:`Traditional model needs ${tradStaff} assistants (1 per 10 clients)`}
+      </p>
+    </div>
+  );
+};
+
+const TimeAllocationLab = ({lang}) => {
+  const data = [
+    {task: lang==='zh'?'資料登打':'Data Entry', trad: 40, ai: 2},
+    {task: lang==='zh'?'憑證整理':'Voucher Sorting', trad: 20, ai: 3},
+    {task: lang==='zh'?'分錄建檔':'Journal Entry', trad: 15, ai: 2},
+    {task: lang==='zh'?'交叉比對':'Cross-Check', trad: 10, ai: 1},
+    {task: lang==='zh'?'報表製作':'Reporting', trad: 10, ai: 5},
+    {task: lang==='zh'?'策略顧問':'Advisory', trad: 5, ai: 87}
+  ];
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'時間分配對比（% of total hours）':'Time Allocation Comparison (% of total hours)'}
+      </h4>
+      <div className="space-y-3 text-sm">
+        {data.map((d,i) => (
+          <div key={i}>
+            <div className="font-medium mb-1">{d.task}</div>
+            <div className="flex gap-2 items-center">
+              <span className="w-8 text-xs text-right text-red-500">{d.trad}%</span>
+              <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div className="h-full bg-red-400 rounded-l-full" style={{width:`${d.trad}%`}}/></div>
+            </div>
+            <div className="flex gap-2 items-center mt-1">
+              <span className="w-8 text-xs text-right text-emerald-500">{d.ai}%</span>
+              <div className="flex-1 h-3 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div className="h-full bg-emerald-400 rounded-l-full" style={{width:`${d.ai}%`}}/></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-4 mt-4 text-xs">
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-red-400 rounded-full inline-block"/> {lang==='zh'?'傳統':'Traditional'}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-emerald-400 rounded-full inline-block"/> {lang==='zh'?'AI 驅動':'AI-Driven'}</span>
+      </div>
+    </div>
+  );
+};
+
+const PipelineLab = ({lang}) => {
+  const [activeStage, setActiveStage] = useState(0);
+  const stages = lang === 'zh' ? [
+    {name:'憑證匯集', icon:'📥', desc:'客戶上傳紙本/PDF 憑證至雲端資料夾', time:'自動'},
+    {name:'資料萃取', icon:'🔍', desc:'AI 辨識並萃取日期、金額、統編等欄位', time:'~2分鐘/筆'},
+    {name:'智慧分錄', icon:'📋', desc:'自動配對會計科目，填入匯入範本', time:'~1分鐘/筆'},
+    {name:'例外管理', icon:'⚠️', desc:'交叉比對＋生成待釐清清單', time:'~5分鐘/批'},
+    {name:'報表產出', icon:'📊', desc:'視覺化月報＋節稅建議 Email', time:'~10分鐘/客戶'}
+  ] : [
+    {name:'Collection', icon:'📥', desc:'Client uploads paper/PDF vouchers to cloud folder', time:'Auto'},
+    {name:'Extraction', icon:'🔍', desc:'AI recognizes & extracts dates, amounts, tax IDs', time:'~2min/entry'},
+    {name:'Journaling', icon:'📋', desc:'Auto-matches accounts, fills import template', time:'~1min/entry'},
+    {name:'Exception', icon:'⚠️', desc:'Cross-referencing + Exception Report generation', time:'~5min/batch'},
+    {name:'Reporting', icon:'📊', desc:'Visual monthly report + tax-saving email', time:'~10min/client'}
+  ];
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'自動化 Data Pipeline 模擬':'Automated Data Pipeline Simulation'}
+      </h4>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {stages.map((s,i) => (
+          <button key={i} onClick={() => setActiveStage(i)}
+            className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${activeStage === i ? 'bg-[#004030] text-white dark:bg-[#D8C3A5] dark:text-[#004030]' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-200'}`}>
+            {s.icon} {s.name}
+          </button>
+        ))}
+      </div>
+      <div className="bg-slate-50 dark:bg-slate-900/50 rounded-lg p-4 border border-slate-200 dark:border-slate-700">
+        <div className="text-2xl mb-2">{stages[activeStage].icon}</div>
+        <h5 className="font-bold text-[#004030] dark:text-[#D8C3A5]">{stages[activeStage].name}</h5>
+        <p className="text-sm text-slate-600 dark:text-slate-400 mt-2">{stages[activeStage].desc}</p>
+        <p className="text-xs text-slate-500 mt-2">{lang==='zh'?'預估耗時':'Est. time'}: {stages[activeStage].time}</p>
+      </div>
+      <div className="flex items-center mt-4 gap-1 overflow-x-auto">
+        {stages.map((s,i) => (
+          <React.Fragment key={i}>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs shrink-0 transition-all ${i <= activeStage ? 'bg-[#004030] text-white dark:bg-[#D8C3A5] dark:text-[#004030]' : 'bg-slate-200 dark:bg-slate-700'}`}>{i+1}</div>
+            {i < stages.length - 1 && <div className={`flex-1 h-1 min-w-[16px] rounded ${i < activeStage ? 'bg-[#004030] dark:bg-[#D8C3A5]' : 'bg-slate-200 dark:bg-slate-700'}`}/>}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ValueMatrixLab = ({lang}) => {
+  const items = lang === 'zh' ? [
+    {name:'資料登打', x:15, y:80}, {name:'憑證辨識', x:25, y:70}, {name:'分錄建檔', x:35, y:60},
+    {name:'交叉比對', x:40, y:50}, {name:'報表製作', x:55, y:35}, {name:'稅務策略', x:80, y:15}, {name:'財務顧問', x:85, y:10}
+  ] : [
+    {name:'Data Entry', x:15, y:80}, {name:'Voucher OCR', x:25, y:70}, {name:'Journaling', x:35, y:60},
+    {name:'Cross-Check', x:40, y:50}, {name:'Reporting', x:55, y:35}, {name:'Tax Strategy', x:80, y:15}, {name:'Advisory', x:85, y:10}
+  ];
+  const getColor = (y) => y > 55 ? 'bg-emerald-400' : y > 30 ? 'bg-amber-400' : 'bg-[#004030] dark:bg-[#D8C3A5]';
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'價值-自動化矩陣':'Value-Automation Matrix'}
+      </h4>
+      <div className="relative w-full" style={{paddingBottom:'70%'}}>
+        <div className="absolute inset-0">
+          <div className="absolute bottom-0 left-8 right-0 top-0 border-l-2 border-b-2 border-slate-300 dark:border-slate-600">
+            {items.map((item,i) => (
+              <div key={i} className="absolute transform -translate-x-1/2 -translate-y-1/2 group cursor-pointer" style={{left:`${item.x}%`, top:`${item.y}%`}}>
+                <div className={`w-4 h-4 rounded-full ${getColor(item.y)}`}/>
+                <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-800 text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10">{item.name}</div>
+              </div>
+            ))}
+          </div>
+          <div className="absolute bottom-[-24px] left-1/2 transform -translate-x-1/2 text-xs text-slate-500">{lang==='zh'?'附加價值 →':'Value Added →'}</div>
+          <div className="absolute left-0 top-1/2 transform -translate-y-1/2 -rotate-90 text-xs text-slate-500 whitespace-nowrap">{lang==='zh'?'← 自動化程度':'← Automation Level'}</div>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-3 mt-8 text-xs">
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-emerald-400 rounded-full"/> {lang==='zh'?'高度可自動化':'Highly Automatable'}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-amber-400 rounded-full"/> {lang==='zh'?'部分可自動化':'Partially Automatable'}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-[#004030] dark:bg-[#D8C3A5] rounded-full"/> {lang==='zh'?'需人類專業':'Requires Human Expertise'}</span>
+      </div>
+    </div>
+  );
+};
+
+const ROICalculatorLab = ({lang}) => {
+  const [clients, setClients] = useState(30);
+  const [hourlyRate, setHourlyRate] = useState(3000);
+  const tradHours = clients * 8;
+  const aiHours = clients * 1.5;
+  const savedHours = tradHours - aiHours;
+  const savedValue = savedHours * hourlyRate;
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'AI 投資報酬率計算器':'AI ROI Calculator'}
+      </h4>
+      <div className="space-y-4">
+        <div>
+          <label className="text-sm text-slate-600 dark:text-slate-400">{lang==='zh'?'客戶數':'Clients'}: <strong>{clients}</strong></label>
+          <input type="range" min="5" max="100" value={clients} onChange={e=>setClients(+e.target.value)} className="w-full accent-[#004030]"/>
+        </div>
+        <div>
+          <label className="text-sm text-slate-600 dark:text-slate-400">{lang==='zh'?'每小時收費 (¥)':'Hourly Rate (¥)'}: <strong>¥{hourlyRate.toLocaleString()}</strong></label>
+          <input type="range" min="500" max="10000" step="500" value={hourlyRate} onChange={e=>setHourlyRate(+e.target.value)} className="w-full accent-[#004030]"/>
+        </div>
+        <div className="grid grid-cols-2 gap-3 mt-4">
+          {[
+            {val:`${tradHours}h`, label:lang==='zh'?'傳統耗時/月':'Trad. Hours/mo', cls:'bg-red-50 dark:bg-red-900/20', txtCls:'text-red-500'},
+            {val:`${aiHours}h`, label:lang==='zh'?'AI 耗時/月':'AI Hours/mo', cls:'bg-emerald-50 dark:bg-emerald-900/20', txtCls:'text-emerald-500'},
+            {val:`${savedHours}h`, label:lang==='zh'?'每月節省時數':'Hours Saved/mo', cls:'bg-[#004030]/5 dark:bg-[#D8C3A5]/10', txtCls:'text-[#004030] dark:text-[#D8C3A5]'},
+            {val:`¥${savedValue.toLocaleString()}`, label:lang==='zh'?'等值節省金額':'Value Saved/mo', cls:'bg-[#004030]/5 dark:bg-[#D8C3A5]/10', txtCls:'text-[#004030] dark:text-[#D8C3A5]'}
+          ].map((c,i) => (
+            <div key={i} className={`${c.cls} rounded-lg p-3 text-center`}>
+              <div className={`text-xl font-black ${c.txtCls}`}>{c.val}</div>
+              <div className="text-xs text-slate-500">{c.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ClientGrowthLab = ({lang}) => {
+  const years = [1,2,3,4,5];
+  const tradGrowth = years.map(y => Math.min(10 + y * 5, 35));
+  const aiGrowth = years.map(y => Math.min(10 + y * 15, 80));
+  return (
+    <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+      <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">
+        {lang==='zh'?'客戶成長軌跡預估（5年）':'Client Growth Trajectory (5 Years)'}
+      </h4>
+      <div className="space-y-4">
+        {years.map((y,i) => (
+          <div key={i} className="flex items-center gap-3">
+            <span className="w-12 text-sm text-slate-500 shrink-0">{lang==='zh'?`第${y}年`:`Yr ${y}`}</span>
+            <div className="flex-1 space-y-1">
+              <div className="flex items-center gap-2"><div className="h-4 bg-red-400 rounded-full transition-all duration-300" style={{width:`${(tradGrowth[i]/80)*100}%`}}/><span className="text-xs text-slate-500">{tradGrowth[i]}</span></div>
+              <div className="flex items-center gap-2"><div className="h-4 bg-emerald-400 rounded-full transition-all duration-300" style={{width:`${(aiGrowth[i]/80)*100}%`}}/><span className="text-xs text-slate-500">{aiGrowth[i]}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-4 mt-4 text-xs">
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-red-400 rounded-full"/> {lang==='zh'?'傳統模式':'Traditional'}</span>
+        <span className="flex items-center gap-1"><span className="w-3 h-3 bg-emerald-400 rounded-full"/> {lang==='zh'?'AI 驅動':'AI-Driven'}</span>
+      </div>
+    </div>
+  );
+};
+
+// ===== Main App =====
+function App() {
+  const [lang, setLang] = useState('zh');
+  const [isDark, setIsDark] = useState(false);
+  const [module, setModule] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [ttsState, setTtsState] = useState('idle');
+  const [studentInfo, setStudentInfo] = useState({ group:'', dept:'', id:'', name:'' });
+  const [analytics, setAnalytics] = useState({
+    time: Array(TOTAL).fill(0), clicks: Array(TOTAL).fill(0),
+    quizCorrect: Array(TOTAL).fill(0), quizTotal: Array(TOTAL).fill(0)
+  });
+  // Key counter to force re-mount FlipCards & Quiz on module change
+  const [moduleKey, setModuleKey] = useState(0);
+  const contentRef = useRef(null);
+  const menuRef = useRef(null);
+  const t = dict[lang];
+
+  useEffect(() => { document.documentElement.classList.toggle('dark', isDark); }, [isDark]);
+
+  // Timer
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAnalytics(prev => { const nt = [...prev.time]; nt[module] += 1; return {...prev, time: nt}; });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [module]);
+
+  const handleContentClick = () => {
+    setAnalytics(prev => { const nc = [...prev.clicks]; nc[module] += 1; return {...prev, clicks: nc}; });
+  };
+
+  const handleQuizSubmit = (modId, correct, total) => {
+    setAnalytics(prev => {
+      const qc = [...prev.quizCorrect]; qc[modId] = correct;
+      const qt = [...prev.quizTotal]; qt[modId] = total;
+      return {...prev, quizCorrect: qc, quizTotal: qt};
+    });
+  };
+
+  const scrollToTop = () => window.scrollTo({top:0, behavior:'smooth'});
+
+  const switchModule = (m) => {
+    setModule(m);
+    setModuleKey(prev => prev + 1); // force re-mount FlipCards & Quiz
+    window.scrollTo({top:0, behavior:'smooth'});
+    window.speechSynthesis && window.speechSynthesis.cancel();
+    setTtsState('idle');
+  };
+
+  // Menu outside click
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handler = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [menuOpen]);
+
+  // TTS — covers all content except quiz questions
+  const handleTTS = (action) => {
+    if (!('speechSynthesis' in window)) return;
+    if (action === 'stop') { window.speechSynthesis.cancel(); setTtsState('idle'); return; }
+    if (action === 'pause') { window.speechSynthesis.pause(); setTtsState('paused'); return; }
+    if (action === 'play') {
+      if (ttsState === 'paused') { window.speechSynthesis.resume(); setTtsState('playing'); return; }
+      window.speechSynthesis.cancel();
+      const sep = lang === 'zh' ? '。 ' : '. ';
+      let texts = [];
+      if (module === 0) {
+        texts = [t.m0_title, t.m0_intro, t.m0_why, t.m0_why_desc,
+          ...(t.m0_stats||[]).map(s=>`${s.label}: ${s.val}`),
+          ...(t.m0_modules||[]).map(m=>`${m.title}. ${m.desc}`)
+        ].filter(Boolean);
+      } else if (module >= 1 && module <= 5) {
+        const mk = `m${module}`;
+        texts = [
+          t[`${mk}_title`], t[`${mk}_p1`], t[`${mk}_p2`],
+          ...(t[`${mk}_cards`]||[]).map(c=>`${c.title}. ${c.desc}`),
+          ...(t[`${mk}_timeline`]||[]).map(s=>`${s.title}. ${s.desc}`),
+          t.key_terms,
+          ...(t[`${mk}_terms`]||[]).flatMap(term=>[term.front, term.back])
+        ].filter(Boolean);
+      } else if (module === 6) {
+        texts = [t.m6_title, t.m6_desc,
+          lang==='zh'?'精選與 AI 會計自動化、一人企業相關的外部學習資源，包含 Anthropic Claude 官方文件、日本會計師 AI 實踐案例、雲端會計軟體趨勢、AI 商業應用案例集、以及一人企業 Solopreneur 資源。'
+          :'Curated resources include Anthropic Claude documentation, Japanese CPA AI practice cases, cloud accounting trends, AI business application cases, and Solopreneur resources.'
+        ].filter(Boolean);
+      } else if (module === 7) {
+        texts = [t.mlab_title, t.mlab_desc,
+          lang==='zh'?'本實驗室包含六個互動圖表：自動化 Data Pipeline 模擬、傳統與 AI 事務所成本比較、時間分配對比、價值自動化矩陣、AI 投資報酬率計算器、以及客戶成長軌跡預估。'
+          :'This lab includes six interactive charts: Automated Data Pipeline Simulation, Traditional vs AI Firm Cost Comparison, Time Allocation Comparison, Value-Automation Matrix, AI ROI Calculator, and Client Growth Trajectory.'
+        ].filter(Boolean);
+      } else {
+        texts = [t.analytics_title, t.analytics_desc,
+          lang==='zh'?'您可以在此查看各模組的學習時間、互動點擊次數與測驗答對率，填寫基本資料後可匯出完整的 CSV 學習歷程記錄。'
+          :'Here you can view study time, interaction clicks, and quiz accuracy for each module. Fill in your information to export a complete CSV learning record.'
+        ].filter(Boolean);
+      }
+      const text = texts.join(sep);
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      const voices = window.speechSynthesis.getVoices();
+      if (lang === 'zh') {
+        const v = voices.find(v=>v.lang==='zh-TW'&&v.name.includes('Yating')) || voices.find(v=>v.lang==='zh-TW') || voices.find(v=>v.lang.startsWith('zh'));
+        if (v) utterance.voice = v; utterance.lang = 'zh-TW';
+      } else {
+        const v = voices.find(v=>v.lang==='en-GB'&&(v.name.includes('Male')||v.name.includes('Daniel'))) || voices.find(v=>v.lang==='en-GB') || voices.find(v=>v.lang.startsWith('en'));
+        if (v) utterance.voice = v; utterance.lang = 'en-GB';
+      }
+      utterance.onend = () => setTtsState('idle');
+      utterance.onerror = () => setTtsState('idle');
+      window.speechSynthesis.speak(utterance);
+      setTtsState('playing');
+    }
+  };
+
+  // Icons array for modules
+  const icons = [<IconBookOpen size={18}/>, <IconAlertTriangle size={18}/>, <IconCpu size={18}/>, <IconLayers size={18}/>, <IconFlag size={18}/>, <IconTrendingUp size={18}/>, <IconGlobe size={18}/>, <IconZapLab size={18}/>, <IconActivity size={18}/>];
+  const iconsLg = [<IconBookOpen size={28}/>, <IconAlertTriangle size={28}/>, <IconCpu size={28}/>, <IconLayers size={28}/>, <IconFlag size={28}/>, <IconTrendingUp size={28}/>, <IconGlobe size={28}/>, <IconZapLab size={28}/>, <IconActivity size={28}/>];
+
+  const modulesList = [
+    {id:0, title:t.m0_nav, icon:icons[0]},
+    {id:1, title:t.m1_nav, icon:icons[1]},
+    {id:2, title:t.m2_nav, icon:icons[2]},
+    {id:3, title:t.m3_nav, icon:icons[3]},
+    {id:4, title:t.m4_nav, icon:icons[4]},
+    {id:5, title:t.m5_nav, icon:icons[5]},
+    {id:6, title:t.m6_nav, icon:icons[6]},
+    {id:7, title:t.mlab_nav, icon:icons[7]},
+    {id:8, title: lang==='zh'?'8. 學習歷程':'8. Analytics', icon:icons[8]}
+  ];
+
+  // CSV Export
+  const exportCSV = () => {
+    const bom = '\uFEFF';
+    const header = `${t.analytics_module},${t.analytics_time}(${t.analytics_sec}),${t.analytics_clicks}(${t.analytics_times}),${t.analytics_correct_ans_total}\n`;
+    const rows = modulesList.map((m,i) => {
+      const qt = analytics.quizTotal[i]; const qc = analytics.quizCorrect[i];
+      return `"${m.title}",${analytics.time[i]},${analytics.clicks[i]},${qt > 0 ? `${qc}/${qt}/8` : t.analytics_no_data}`;
+    }).join('\n');
+    const info = `\n\n${t.analytics_group},${studentInfo.group}\n${t.analytics_dept},${studentInfo.dept}\n${t.analytics_id},${studentInfo.id}\n${t.analytics_name},${studentInfo.name}`;
+    const blob = new Blob([bom + header + rows + info], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `learning_analytics_${studentInfo.id || 'export'}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  };
+
+  // Render Resources (M6)
+  const renderResources = () => {
+    const links = lang === 'zh' ? [
+      {label:'Anthropic Claude 官方文件', url:'https://docs.anthropic.com/', desc:'Claude API 與 Cowork 的完整技術文件與使用指南。'},
+      {label:'Claude Cowork 產品介紹', url:'https://www.anthropic.com/', desc:'了解 Cowork 的功能與應用場景。'}
+    ] : [
+      {label:'Anthropic Claude Documentation', url:'https://docs.anthropic.com/', desc:'Complete technical docs and guides for Claude API & Cowork.'},
+      {label:'Claude Cowork Product Page', url:'https://www.anthropic.com/', desc:'Learn about Cowork features and use cases.'}
+    ];
+    const other_links = lang === 'zh' ? [
+      {icon:'📚', cat:'會計自動化', items:[
+        {label:'日本會計師 AI 實踐案例', url:'https://x.com/kandmybike', desc:'畠山謙人的 X (Twitter) 帳號，分享一人 AI 事務所的日常實踐。'},
+        {label:'雲端會計軟體趨勢', url:'https://www.xero.com/', desc:'全球領先的雲端會計平台 Xero，了解現代會計軟體生態。'}
+      ]},
+      {icon:'🤖', cat:'AI 與自動化', items:[
+        {label:'AI 商業應用案例集', url:'https://www.mckinsey.com/capabilities/quantumblack/our-insights', desc:'McKinsey 的 AI 洞察報告，涵蓋各產業 AI 轉型案例。'},
+        {label:'一人企業（Solopreneur）資源', url:'https://www.indiehackers.com/', desc:'獨立創業者社群，分享以科技放大個人產能的經驗。'}
+      ]}
+    ] : [
+      {icon:'📚', cat:'Accounting Automation', items:[
+        {label:'Japanese CPA AI Practice Case', url:'https://x.com/kandmybike', desc:"Kento Hatakeyama's X (Twitter) — sharing daily practices of his one-person AI firm."},
+        {label:'Cloud Accounting Trends', url:'https://www.xero.com/', desc:'Leading cloud accounting platform Xero — explore the modern accounting ecosystem.'}
+      ]},
+      {icon:'🤖', cat:'AI & Automation', items:[
+        {label:'AI Business Application Cases', url:'https://www.mckinsey.com/capabilities/quantumblack/our-insights', desc:"McKinsey's AI insights covering industry AI transformation cases."},
+        {label:'Solopreneur Resources', url:'https://www.indiehackers.com/', desc:'Indie hacker community sharing experiences of amplifying individual capacity with tech.'}
+      ]}
+    ];
+    return (
+      <div className="space-y-10 animate-fade-in">
+        <ModuleHeader icon={iconsLg[6]} navTitle={t.m6_nav} title={t.m6_title}/>
+        <p className="text-slate-600 dark:text-slate-400">{t.m6_desc}</p>
+        <div>
+          <div className="flex items-center gap-4 mb-5">
+            <a href="https://www.anthropic.com/" target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 bg-[#004030] hover:bg-[#002b20] text-white px-5 py-2.5 rounded-xl transition-colors">
+              <span className="text-[#D8C3A5] text-xl font-black">A</span>
+              <span className="text-sm opacity-80">{lang==='zh'?'Anthropic 官方網站':'Anthropic Official Website'}</span>
+            </a>
+          </div>
+          <div className="grid md:grid-cols-2 gap-3">{links.map((l,i) => <LinkCard key={i} {...l}/>)}</div>
+        </div>
+        <div>
+          <h3 className="text-xl font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-5">{lang==='zh'?'其他精選資源':'Other Curated Resources'}</h3>
+          {other_links.map((sec,si) => (
+            <div key={si} className="mb-6">
+              <h4 className="flex items-center gap-2 text-base font-bold text-slate-600 uppercase tracking-wide mb-3"><span>{sec.icon}</span>{sec.cat}</h4>
+              <div className="grid md:grid-cols-2 gap-3">{sec.items.map((l,i) => <LinkCard key={i} {...l}/>)}</div>
+            </div>
+          ))}
+        </div>
+        <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 rounded-xl p-5 border border-[#004030]/20 dark:border-[#D8C3A5]/20">
+          <p className="text-sm text-slate-600 dark:text-slate-400">⚠️ {lang==='zh'?'以上連結為外部網站，內容可能隨時變更，僅供學習參考之用。':'Links above are external websites. Content may change and is provided for educational reference only.'}</p>
+        </div>
+      </div>
+    );
+  };
+
+  // Render Lab (M7)
+  const renderLab = () => (
+    <div className="space-y-8 animate-fade-in">
+      <ModuleHeader icon={iconsLg[7]} navTitle={t.mlab_nav} title={t.mlab_title}/>
+      <p className="mt-4 text-slate-600 dark:text-slate-400">{t.mlab_desc}</p>
+      <PipelineLab lang={lang}/>
+      <div className="grid md:grid-cols-2 gap-6">
+        <ScalingComparisonLab lang={lang}/>
+        <TimeAllocationLab lang={lang}/>
+      </div>
+      <div className="grid md:grid-cols-2 gap-6">
+        <ValueMatrixLab lang={lang}/>
+        <ROICalculatorLab lang={lang}/>
+      </div>
+      <ClientGrowthLab lang={lang}/>
+    </div>
+  );
+
+  // Render Analytics (M8)
+  const renderAnalytics = () => {
+    const totalTime = analytics.time.reduce((a,b)=>a+b,0);
+    const totalClicks = analytics.clicks.reduce((a,b)=>a+b,0);
+    const totalCorrect = analytics.quizCorrect.reduce((a,b)=>a+b,0);
+    const totalAnswered = analytics.quizTotal.reduce((a,b)=>a+b,0);
+    const overallAcc = totalAnswered > 0 ? Math.round((totalCorrect/totalAnswered)*100) : 0;
+    const canExport = studentInfo.group && studentInfo.dept && studentInfo.id && studentInfo.name;
+    return (
+      <div className="space-y-8 animate-fade-in">
+        <ModuleHeader icon={iconsLg[8]} navTitle={lang==='zh'?'8. 學習歷程':'8. Analytics'} title={t.analytics_title}/>
+        <p className="text-slate-600 dark:text-slate-400">{t.analytics_desc}</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          {[
+            {val:`${totalTime}${t.analytics_sec}`, label:t.analytics_total_time},
+            {val:`${totalClicks}${t.analytics_times}`, label:t.analytics_total_clicks},
+            {val:`${overallAcc}%`, label:t.analytics_overall_acc}
+          ].map((s,i) => (
+            <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center shadow-sm border border-slate-200 dark:border-slate-700">
+              <div className="text-2xl font-black font-serif text-[#004030] dark:text-[#D8C3A5]">{s.val}</div>
+              <div className="text-xs text-slate-500">{s.label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-slate-300 dark:border-slate-600">
+              <th className="text-left py-2 px-3">{t.analytics_module}</th>
+              <th className="text-right py-2 px-3">{t.analytics_time}</th>
+              <th className="text-right py-2 px-3">{t.analytics_clicks}</th>
+              <th className="text-right py-2 px-3">{t.analytics_correct_ans_total}</th>
+            </tr></thead>
+            <tbody>{modulesList.map((m,i) => (
+              <tr key={i} className="border-b border-slate-200 dark:border-slate-700">
+                <td className="py-2 px-3">{m.title}</td>
+                <td className="text-right py-2 px-3">{analytics.time[i]}{t.analytics_sec}</td>
+                <td className="text-right py-2 px-3">{analytics.clicks[i]}{t.analytics_times}</td>
+                <td className="text-right py-2 px-3">{analytics.quizTotal[i] > 0 ? `${analytics.quizCorrect[i]}/${analytics.quizTotal[i]}/8` : t.analytics_no_data}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+          <h3 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-4">{t.analytics_form_title}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm text-slate-600 dark:text-slate-400 block mb-1">{t.analytics_group}</label>
+              <select value={studentInfo.group} onChange={e=>setStudentInfo(s=>({...s, group:e.target.value}))}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm">
+                <option value="">--</option>
+                {t.group_options.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+            <div><label className="text-sm text-slate-600 dark:text-slate-400 block mb-1">{t.analytics_dept}</label>
+              <input placeholder={t.analytics_dept_ph} value={studentInfo.dept} onChange={e=>setStudentInfo(s=>({...s, dept:e.target.value}))} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm"/></div>
+            <div><label className="text-sm text-slate-600 dark:text-slate-400 block mb-1">{t.analytics_id}</label>
+              <input placeholder={t.analytics_id_ph} value={studentInfo.id} onChange={e=>setStudentInfo(s=>({...s, id:e.target.value}))} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm"/></div>
+            <div><label className="text-sm text-slate-600 dark:text-slate-400 block mb-1">{t.analytics_name}</label>
+              <input placeholder={t.analytics_name_ph} value={studentInfo.name} onChange={e=>setStudentInfo(s=>({...s, name:e.target.value}))} className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-sm"/></div>
+          </div>
+          <div className="mt-4">
+            {canExport
+              ? <button onClick={exportCSV} className="px-6 py-2 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-bold rounded-lg">{t.analytics_export_csv}</button>
+              : <p className="text-sm text-amber-600 dark:text-amber-400">{t.analytics_fill_required}</p>}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Render learning module — key={moduleKey} forces fresh FlipCards & Quiz
+  const renderLearningModule = (num) => {
+    const mk = `m${num}`;
+    return (
+      <div key={moduleKey} className="space-y-6 text-lg leading-relaxed text-slate-700 dark:text-slate-300 animate-fade-in">
+        <ModuleHeader icon={iconsLg[num]} navTitle={t[`${mk}_nav`]} title={t[`${mk}_title`]}/>
+        <p>{t[`${mk}_p1`]}</p>
+        <p className="p-4 bg-slate-100 dark:bg-slate-800 rounded-lg italic font-serif">{t[`${mk}_p2`]}</p>
+        {t[`${mk}_cards`] && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {t[`${mk}_cards`].map((c,i) => (
+              <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+                <h4 className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-2">{c.title}</h4>
+                <p className="text-sm text-slate-600 dark:text-slate-400">{c.desc}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {t[`${mk}_timeline`] && (
+          <div className="space-y-3 mt-6">
+            <h3 className="text-lg font-bold uppercase tracking-wider text-slate-500 mb-4">{t.process_steps}</h3>
+            {t[`${mk}_timeline`].map((step,i) => (
+              <div key={i} className="flex gap-4 items-start">
+                <div className="w-8 h-8 rounded-full bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] flex items-center justify-center text-sm font-bold shrink-0">{i+1}</div>
+                <div className="flex-1 bg-white dark:bg-slate-800 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+                  <h5 className="font-bold text-[#004030] dark:text-[#D8C3A5] text-sm">{step.title}</h5>
+                  <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">{step.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mt-8">
+          <h3 className="text-lg font-bold uppercase tracking-wider text-slate-500 mb-4">{t.key_terms}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {t[`${mk}_terms`].map((term,i) => <FlipCard key={`${moduleKey}-${i}`} front={term.front} back={term.back} t={t}/>)}
+          </div>
+        </div>
+        <ModuleQuiz key={`quiz-${moduleKey}`} questions={t[`${mk}_q`]} t={t} moduleId={module} onQuizSubmit={handleQuizSubmit}/>
+      </div>
+    );
+  };
+
+  // Content router
+  const renderContent = () => {
+    switch(module) {
+      case 0: return (
+        <div className="space-y-8 text-lg leading-relaxed text-slate-700 dark:text-slate-300 animate-fade-in">
+          <div className="bg-[#004030] dark:bg-slate-800 rounded-2xl p-6 sm:p-8 text-white">
+            <p className="text-xs font-bold uppercase tracking-widest text-[#D8C3A5] mb-3">{t.course_intro}</p>
+            <div className="flex items-center gap-3 mb-4">
+              <span className="text-[#D8C3A5]">{iconsLg[0]}</span>
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-serif font-black text-white">{t.m0_title}</h2>
+            </div>
+            <p className="text-[#D8C3A5]/90 text-base leading-relaxed">{t.m0_intro}</p>
+          </div>
+          <div className="bg-white dark:bg-slate-800 rounded-xl p-6 border-l-4 border-[#D8C3A5] shadow-sm">
+            <h3 className="text-xl font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-3">{t.m0_why}</h3>
+            <p className="text-base">{t.m0_why_desc}</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {t.m0_stats.map((s,i) => (
+              <div key={i} className="bg-white dark:bg-slate-800 rounded-xl p-5 text-center shadow-sm border border-slate-200 dark:border-slate-700">
+                <div className="text-2xl md:text-3xl font-black font-serif text-[#004030] dark:text-[#D8C3A5] mb-1">{s.val}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{s.label}</div>
+              </div>
+            ))}
+          </div>
+          <div>
+            <h3 className="text-lg font-bold uppercase tracking-wider text-slate-500 mb-4">{t.course_modules}</h3>
+            <div className="space-y-3">
+              {t.m0_modules.map((m,i) => (
+                <button key={i} onClick={() => switchModule(i+1)}
+                  className="w-full flex items-center gap-5 bg-white dark:bg-slate-800 rounded-xl px-6 py-4 border border-slate-200 dark:border-slate-700 hover:border-[#004030] dark:hover:border-[#D8C3A5] hover:shadow-md transition-all text-left group">
+                  <div className="text-3xl font-black font-serif text-[#D8C3A5] w-10 shrink-0">{m.num}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-bold font-serif text-[#004030] dark:text-[#D8C3A5] mb-1">{m.title}</div>
+                    <div className="text-sm text-slate-500">{m.desc}</div>
+                  </div>
+                  <IconChevronRight size={20} className="text-slate-300 group-hover:text-[#004030] dark:group-hover:text-[#D8C3A5] transition-colors shrink-0"/>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <button onClick={() => switchModule(1)} className="px-8 py-3 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-serif font-bold hover:bg-[#002b20] dark:hover:bg-white rounded-lg shadow-md transition-colors">
+              {t.m0_start}
+            </button>
+          </div>
+        </div>
+      );
+      case 1: case 2: case 3: case 4: case 5:
+        return renderLearningModule(module);
+      case 6: return renderResources();
+      case 7: return renderLab();
+      case 8: return renderAnalytics();
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f4f4f4] dark:bg-[#121212] font-sans flex flex-col overflow-x-hidden pt-16">
+      {/* Header */}
+      <header className="fixed top-0 left-0 right-0 h-16 bg-[#004030] dark:bg-slate-900 text-white z-50 shadow-lg border-b border-[#D8C3A5]/30">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="relative" ref={menuRef}>
+              <button onClick={() => setMenuOpen(!menuOpen)} className="p-2 hover:bg-white/10 rounded-lg transition-colors" aria-label="Toggle menu">
+                {menuOpen ? <IconX size={20}/> : <IconMenu size={20}/>}
+              </button>
+              {menuOpen && (
+                <div className="absolute top-full left-0 mt-1 w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5rem)] overflow-y-auto bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 z-[100] overflow-x-hidden">
+                  <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 px-4 py-2 border-b border-slate-200 dark:border-slate-700">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t.nav_modules}</p>
+                  </div>
+                  {modulesList.map(m => (
+                    <button key={m.id} onClick={() => { switchModule(m.id); setMenuOpen(false); }}
+                      className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left
+                        ${module === m.id ? 'bg-[#004030] text-white dark:bg-[#D8C3A5]/20 dark:text-[#D8C3A5] font-bold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
+                      <span className={module === m.id ? 'text-[#D8C3A5]' : 'opacity-50'}>{m.icon}</span>
+                      <span className="truncate">{m.title}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button onClick={scrollToTop} className="flex items-center gap-2 text-white hover:text-[#D8C3A5] transition-colors">
+              <span className="font-serif font-black text-[#D8C3A5] text-lg tracking-widest">ACC</span>
+              <span className="hidden sm:inline font-serif font-bold text-sm md:text-base truncate max-w-[200px] md:max-w-none">{t.title}</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <div className="flex items-center gap-1 mr-1 sm:mr-2">
+              {ttsState === 'idle' && <button onClick={()=>handleTTS('play')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg" title={t.audio_read}><IconPlay size={16}/></button>}
+              {ttsState === 'playing' && <>
+                <button onClick={()=>handleTTS('pause')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconPause size={16}/></button>
+                <button onClick={()=>handleTTS('stop')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconSquare size={16}/></button>
+              </>}
+              {ttsState === 'paused' && <>
+                <button onClick={()=>handleTTS('play')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconPlay size={16}/></button>
+                <button onClick={()=>handleTTS('stop')} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg"><IconSquare size={16}/></button>
+              </>}
+            </div>
+            <button onClick={() => setLang(lang==='zh'?'en':'zh')} className="px-2 py-1 text-xs sm:text-sm font-bold border border-[#D8C3A5]/50 rounded-lg hover:bg-white/10 transition-colors">
+              {lang === 'zh' ? 'EN' : '中'}
+            </button>
+            <button onClick={() => setIsDark(!isDark)} className="p-1.5 sm:p-2 hover:bg-white/10 rounded-lg">
+              {isDark ? <IconSun size={16}/> : <IconMoon size={16}/>}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Body */}
+      <div className="flex-1 flex max-w-7xl mx-auto w-full px-3 sm:px-4 lg:px-6 py-6 gap-6">
+        <aside className="hidden md:block w-64 shrink-0">
+          <div className="sticky top-20 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
+            <div className="bg-[#004030]/5 dark:bg-[#D8C3A5]/5 px-4 py-2 border-b border-slate-200 dark:border-slate-700">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t.nav_modules}</p>
+            </div>
+            {modulesList.map(m => (
+              <button key={m.id} onClick={() => switchModule(m.id)}
+                className={`w-full flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors text-left
+                  ${module === m.id ? 'bg-[#004030] text-white dark:bg-[#D8C3A5]/20 dark:text-[#D8C3A5] font-bold' : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'}`}>
+                <span className={module === m.id ? 'text-[#D8C3A5]' : 'opacity-50'}>{m.icon}</span>
+                <span className="truncate">{m.title}</span>
+              </button>
+            ))}
+          </div>
+        </aside>
+        <main className="flex-1 min-w-0" onClick={handleContentClick}>
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-4 sm:p-6 md:p-8">
+            {renderContent()}
+          </div>
+          <div className="mt-12 flex justify-between items-center pt-8 border-t border-slate-300 dark:border-slate-700">
+            <button onClick={() => switchModule(Math.max(0, module-1))} disabled={module===0}
+              className="px-6 py-3 font-serif font-bold text-slate-500 hover:text-[#004030] dark:hover:text-[#D8C3A5] disabled:opacity-0 uppercase text-sm tracking-wider flex items-center transition-colors">
+              ← {t.nav_prev}
+            </button>
+            <button onClick={() => switchModule(Math.min(TOTAL-1, module+1))} disabled={module===TOTAL-1}
+              className="px-8 py-3 bg-[#004030] dark:bg-[#D8C3A5] text-white dark:text-[#004030] font-serif font-bold hover:bg-[#002b20] dark:hover:bg-white disabled:opacity-0 uppercase text-sm tracking-wider shadow-md flex items-center rounded-lg transition-colors">
+              {t.nav_next} <IconArrowRight size={16} className="ml-2"/>
+            </button>
+          </div>
+        </main>
+      </div>
+
+      {/* Footer */}
+      <footer className="h-8 bg-[#004030] flex items-center justify-between px-4 shrink-0">
+        <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs">{t.date} · {t.copyright}</span>
+        <div className="flex items-center gap-3">
+          <span className="text-[#D8C3A5]/60 text-[10px] sm:text-xs flex items-center gap-1">
+            Architect:&nbsp;
+            <a href={t.architect_url} target="_blank" rel="noopener noreferrer" className="text-[#D8C3A5] hover:text-white underline underline-offset-2 transition-colors">Prof. Shihmin Lo</a>
+          </span>
+          <button onClick={scrollToTop} className="text-[#D8C3A5] hover:text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1">
+            Top <IconArrowUp size={12}/>
+          </button>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
